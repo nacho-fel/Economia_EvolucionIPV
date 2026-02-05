@@ -1,0 +1,253 @@
+\documentclass[12pt, a4paper]{article}
+\usepackage[spanish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{float}
+
+\geometry{margin=2.5cm}
+
+\title{Predicción del precio de la vivienda en España mediante modelos de IA}
+\author{Ignacio Felices Vera \\ Ulises Diez Santaolalla}
+\date{Economía y Empresa \\ 4º Grado en Ingeniería Matemática e Inteligencia Artificial}
+
+\begin{document}
+
+% Portada
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+    
+    \textbf{\Large COMILLAS} \\
+    \vspace{0.5cm}
+    \textbf{\large UNIVERSIDAD PONTIFICIA} \\
+    \vspace{1cm}
+    
+    \begin{tabular}{ccc}
+        \textbf{ICAI} \\
+    \end{tabular}
+    
+    \vspace{2cm}
+    
+    \textbf{\Huge Predicción del precio de la vivienda en España mediante modelos de IA} \\
+    \vspace{2cm}
+    
+    \textbf{\Large Ignacio Felices Vera} \\
+    \textbf{\Large Ulises Diez Santaolalla} \\
+    \vspace{1cm}
+    
+    \textbf{\large Economía y Empresa} \\
+    \textbf{\large 4º Grado en Ingeniería Matemática e Inteligencia Artificial}
+    
+    \vfill
+\end{titlepage}
+
+% Índice
+\tableofcontents
+\newpage
+
+\section{Introducción}
+El mercado de la vivienda ocupa un lugar central en la economía española: es un bien básico, una inversión y un indicador de estabilidad macroeconómica. Hemos elegido este tema en específico, ya que en primer lugar nos involucra de primera mano al ser jóvenes que en breves entraremos al mercado inmobiliario para poder comprarnos una casa. En segundo lugar, en nuestro intercambio en Estados Unidos nos hemos dado cuenta del impacto que tiene en nuestras vidas la oscilación e inflación de precios que se puede dar lugar en este mercado. Al estar buscando alojamiento en nuestro destino, la magnitud de los precios nos hizo chocar con la realidad, y por ello quisimos investigar y aprender más al respecto.
+
+El presente proyecto se enmarca en este contexto. La idea principal es entrenar modelos de predicción de series temporales a partir de datos históricos sobre el precio de la vivienda en España, tanto a nivel nacional como desagregado por comunidades autónomas. Se introducen los enfoques de modelización considerados, centrados en modelos clásicos de series temporales (SARIMAX) y en arquitecturas de redes neuronales recurrentes del tipo LSTM NARX. A partir de estos modelos, se busca estimar la evolución futura de los precios junto con márgenes de probabilidad. Un segundo objetivo es analizar qué variables explicativas están más relacionadas con los movimientos del precio de la vivienda.
+
+Finalmente, con base en los resultados de modelización y en la lectura económica de las variables más influyentes, realizamos un análisis económico del equilibrio entre oferta y demanda, de la estructura de competencia del mercado inmobiliario y de los efectos potenciales de distintas políticas públicas.
+
+\clearpage
+
+\section{Marco teórico económico}
+\subsection{Construcción en mínimos, población en máximos. Efectos en la Oferta, demanda y equilibrio}
+En España existe actualmente una demanda de vivienda mayor que en el pasado, fundamentalmente porque la población está creciendo. El número de potenciales demandantes de vivienda aumenta de forma sistemática: en el tercer trimestre de 2025 la población superó los 49,3 millones de personas, casi dos millones más que en el tercer trimestre de 2022. En términos de oferta y demanda, esto se traduce en un desplazamiento de la curva de demanda hacia la derecha como se muestra en la Figura 1 de D a D1 en verde: para cada nivel de precios hay más agentes dispuestos a comprar vivienda que antes, lo que presiona al alza el precio de equilibrio.
+
+La oferta refleja la cantidad que los promotores y propietarios están dispuestos a vender a cada precio. En España, el número total de viviendas iniciadas y terminadas se ha desplomado desde los picos de 2006, cuando se llegaron a iniciar y finalizar más de 700.000 viviendas al año. En 2024, el número de viviendas iniciadas apenas superó las 136.000, mientras que las terminadas se situaron en torno a 100.980. Esto supone un desplazamiento de la curva de oferta hacia la izquierda de O a O1 en naranja: a cada precio se ofrecen menos viviendas, lo que también empuja los precios al alza.
+
+En el precio de equilibrio se determina por la intersección de las curvas de oferta y demanda. En este contexto, observamos un shock de demanda hacia la derecha y un shock de oferta hacia la izquierda, de modo que el nuevo equilibrio se da a un precio más elevado de P* a P1*.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figura1.png}
+    \caption{Desplazamiento de la curva de demanda y oferta}
+    \label{fig:desplazamiento}
+\end{figure}
+
+\subsection{Intervención del Estado con controles de precios}
+Ante esta situación, el Gobierno ha decidido intervenir. La ministra de Vivienda, Isabel Rodríguez, declaró: "El mercado libre no es la solución cuando hablamos de una necesidad básica. Se precisa la intervención". A pesar de que el problema central es una escasez de vivienda —que ha generado un gran desequilibrio entre oferta y demanda, el Gobierno no ha promovido un aumento de la oferta a través de la vía privada.
+
+En su lugar, ha adoptado medidas intervencionistas, como el control del precio de los alquileres en zonas tensionadas, especialmente en las grandes capitales del país. El objetivo es contener los precios y permitir que los habitantes de estas áreas accedan a una vivienda a un precio razonable. Sin embargo, el imponer un precio máximo por debajo del equilibrio de Pe a Pm (por ejemplo, un tope al alquiler) genera un exceso de demanda: más hogares desean alquilar a ese precio, pero los propietarios ofrecen menos viviendas. Esta diferencia se muestra en la c en la cantidad que comprenden Q1 y Q2. El resultado teórico es la aparición de listas de espera, racionamiento y mercados negros, a menos que la oferta pública compense la escasez.
+
+La inteligencia artificial que hemos desarrollado nos permite cuantificar este tipo de efectos. Utilizaremos dos técnicas distintas de IA para evaluar si la medida implementada es la correcta para solucionar el problema de la vivienda en España, prediciendo la efectividad de las políticas aplicadas.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figura2.png}
+    \caption{Control del precio: Precio Máximo}
+    \label{fig:control_precio}
+\end{figure}
+
+\clearpage
+
+\section{Datos y construcción del conjunto de información}
+Para entrenar los modelos de IA hemos construido un dataset a partir de dos grandes fuentes: una base de datos propia de precios de vivienda extraída por web scraping y varias bases de datos oficiales del Instituto Nacional de Estadística (INE).
+
+\subsection{Precio de la vivienda}
+Los precios medios de vivienda por provincia y cuatrimestre se obtuvieron de la web de Tinsa mediante técnicas de web scraping. Los datos se organizaron en DataFrames de pandas y se exportaron a CSV para su posterior tratamiento. De esta forma disponemos de series desde 2001 hasta 2023 para todas las comunidades autónomas, que permiten analizar la evolución temporal y la heterogeneidad regional.
+
+\subsection{Variables económicas y demográficas}
+Podríamos haber entrenado los modelos únicamente con los valores históricos de los precios, pero para realizar un análisis más profundo, decidimos incorporar variables socioeconómicas relevantes. Para enriquecer el análisis, se añadieron las siguientes variables procedentes del INE:
+
+\begin{itemize}
+    \item Población extranjera por provincia y comunidad (1998-2022), que sirve como indicador de inmigración y presión de demanda en determinadas regiones.
+    \item PIB per cápita regional, como medida de nivel de renta y productividad.
+    \item Estructura de edad de la población, utilizada para calcular la edad media por comunidad.
+    \item Índice de Precios de Consumo (IPC) e inflación, que recogen la evolución general del nivel de precios.
+    \item Índice nacional de mano de obra y precios de materiales de construcción (acero, cemento, cerámica, energía, etc.), que aproximan el coste de construir nueva vivienda.
+    \item Número de hipotecas concedidas y transmisiones de viviendas, variables clave para medir la demanda efectiva y la liquidez del mercado.
+\end{itemize}
+
+\clearpage
+
+\section{Metodología de modelos de IA}
+\subsection{SARIMAX: modelo clásico con variables exógenas}
+El primer enfoque es un modelo SARIMAX (Seasonal ARIMA with eXogenous variables). Este modelo extiende el ARIMA clásico incorporando componentes estacionales y permitiendo añadir variables exógenas.
+
+Ventajas principales:
+
+\begin{itemize}
+    \item Captura tendencias y estacionalidad en los precios de la vivienda.
+    \item Ofrece intervalos de predicción (por ejemplo, al 95\%), muy útiles para evaluar riesgos.
+    \item Permite incluir variables exógenas como IPC, mano de obra o número de hipotecas, de modo que la predicción se ajusta cuando el contexto económico cambia.
+\end{itemize}
+
+La selección de órdenes (p,d,q) y (P,D,Q,m) se realizó con auto\_arima, minimizando criterios AIC y BIC para evitar el ensayo-error manual. Como principales variables exógenas se incorporaron el número de hipotecas, el índice de mano de obra y el IPC. Entre las limitaciones del SARIMAX se encuentran su sensibilidad a rupturas estructurales y su naturaleza lineal: si la influencia de las variables externas no es lineal, el modelo puede fallar. Además, para predicciones a largo plazo necesitamos supuestos sobre el valor futuro de las exógenas, lo que introduce incertidumbre adicional.
+
+\subsection{LSTM NARX: redes neuronales para relaciones no lineales}
+El segundo enfoque utiliza una red neuronal LSTM (Long Short-Term Memory) en un esquema NARX (Nonlinear AutoRegressive with eXogenous inputs). La ventaja de las LSTM es que pueden aprender dependencias de largo plazo y relaciones complejas no lineales entre las variables, ventaja frente al model ARIMA que solo puede analizar variables lineales.
+
+En nuestro caso, la red recibe como entrada:
+
+\begin{itemize}
+    \item Ventanas temporales del precio de la vivienda.
+    \item Secuencias de variables exógenas (hipotecas, inmigración, mano de obra, materiales).
+\end{itemize}
+
+Con estas secuencias, la red aprende a predecir el precio futuro. Frente al SARIMAX, la LSTM:
+
+\begin{itemize}
+    \item Captura no linealidades y posibles interacciones complejas entre factores.
+    \item Puede integrarse en un esquema de predicción acoplada, generando mes a mes o trimestre a trimestre nuevas predicciones a partir de sus propias salidas.
+\end{itemize}
+
+Sus desventajas son la necesidad de muchos datos, la sensibilidad a la elección de hiperparámetros y la ausencia de intervalos de confianza ``naturales''.
+
+\clearpage
+
+\section{Resultados de los modelos y lectura económica}
+En el ejercicio de validación, el modelo SARIMAX reproduce de forma muy razonable el tramo de test reciente. La Figura 3 muestra cómo la línea roja de predicción sigue de cerca de la serie real, con un pequeño desfase en algunos puntos pero sin errores sistemáticos. La banda de confianza captura la mayor parte de la variación, lo que da confianza en su capacidad para extrapolar a corto plazo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figura3.png}
+    \caption{Predicción vs Realidad – Modelo SARIMAX}
+    \label{fig:sarimax_pred_real}
+\end{figure}
+
+La proyección futura SARIMAX indica en la Figura 4 muestra la tendencia ascendente, llevando el precio medio nacional por encima de 2.000 €/m² si las condiciones actuales se mantienen. Al incorporar hipotecas e IPC, el modelo ``entiende'' que un contexto de inflación moderada, control de precios y una grave escasez debido a la baja oferta se traduce en presiones alcistas. Por lo que coincide el marco teórico económico con el reproducido por la inteligencia artificial en la predicción al precio de la vivienda en España.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figura4.png}
+    \caption{Predicción futura del precio de la vivienda – Modelo SARIMAX}
+    \label{fig:sarimax_pred_futura}
+\end{figure}
+
+El modelo LSTM NARX en la Figura 5 también muestra un buen ajuste en el experimento 2020-2022: captura la subida post-pandemia, aunque tiende a sobreestimar ligeramente el nivel de precios, lo que refleja su capacidad de amplificar tendencias. En la proyección futura acoplada, la LSTM pronostica subidas algo más suaves que el SARIMAX, pero en la misma dirección.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figura5.png}
+    \caption{Predicción – Modelo LSTM NARX}
+    \label{fig:lstm_pred}
+\end{figure}
+
+Desde el punto de vista económico, ambos modelos sugieren que, si no cambian las condiciones de oferta y demanda, el mercado de la vivienda seguirá tensionado. El número de hipotecas y la inmigración mantienen viva la demanda como visto anteriormente en el desplazamiento a la derecha de la curva de la demanda, mientras que la oferta nueva crece lentamente, condicionada por costes y restricciones de suelo.
+
+La IA nos permite ir un paso más allá: al simular escenarios de caída del crédito (por ejemplo, subida de tipos de interés) o de políticas que abaraten la construcción, podemos ver cómo se desplazan las trayectorias previstas. En lenguaje de la asignatura, usamos la IA para visualizar cómo se moverían las curvas de oferta y demanda y qué nuevo precio de equilibrio se alcanzaría en cada escenario.
+
+\clearpage
+
+\section{Conclusión}
+Este proyecto tenía un objetivo claro: aplicar técnicas de inteligencia artificial a un problema económico real, el mercado de la vivienda, que nos afecta personalmente como futuros compradores y como estudiantes que han experimentado en primera persona la presión de los precios del alojamiento. A través de la construcción de un conjunto de datos amplio hemos podido entrenar modelos de series temporales SARIMAX y LSTM NARX para predecir la evolución del precio de la vivienda en España. Los resultados de ambos enfoques coinciden en una idea central: si la dinámica de los últimos años continúa, el precio medio de la vivienda seguirá aumentando. El Anexo recoge resultados adicionales: evolución del IPV por comunidades, índice general nacional, matriz de correlaciones y mapa coroplético de precios— que refuerzan y matizan estas conclusiones.
+
+Somos conscientes de las limitaciones: los modelos dependen de datos históricos y no pueden anticipar cambios estructurales profundos, reformas legales o crisis inesperadas. Por último, como propuesta de medida económica para abordar el problema, consideramos fundamental implementar políticas que incentiven la construcción de nuevas viviendas, desplazando la oferta a la derecha de forma que se equipare a la demanda, lo que frenaría la subida de precios. Todo el código desarrollado para la construcción del conjunto de datos, el entrenamiento de los modelos y la generación de las figuras se encuentra disponible en el repositorio público:
+
+\url{https://github.com/Ulisesdz/EvolucionIPV-EconomiaEmpresa.git}
+
+No se incluye directamente en el informe porque el script del modelo LSTM tiene unas 210 líneas, el del SARIMAX unas 115 y el código de visualizaciones y limpieza de datos alrededor de 200 líneas, lo que recargaría innecesariamente el documento. En el repositorio también se recogen más imágenes y resultados que no se han considerado imprescindibles para el cuerpo principal ni para el anexo.
+
+\clearpage
+
+\section{Bibliografía}
+\begin{enumerate}
+    \item De, A, and Fuente, L (2023) \textit{Notas sobre el proyecto de ley de vivienda}. Retrieved from \url{https://documentos.fedea.net/pubs/ap/2023/ap2023-12.pdf}
+    
+    \item Juan, P (2025) Repercusiones de la Ley de vivienda en el mercado inmobiliario. Retrieved November 18, 2025, from \url{https://repositorio.upct.es/entities/publication/4bf12069-1aa8-444a-82be-141e15729ba2}
+    
+    \item El, E, Del, M, and De, U (2020) \textit{LA INTERVENCIÓN PÚBLICA}. Retrieved from \url{https://observatorioinmobiliario.com/wp-content/uploads/2020/02/LA-INTERVENCION-PUBLICA-EN-EL-MERCADO-del-alquiler.pdf}
+    
+    \item Pareja Eastaway, M, María, and Sánchez Martínez, T (2012) \textit{LA POLÍTICA DE VIVIENDA EN ESPAÑA: LECCIONES APRENDIDAS Y RETOS DE FUTURO}. Retrieved from \url{https://diposit.ub.edu/dspace/bitstream/2445/214715/1/157372.pdf}
+    
+    \item García, B (2025, October 15) El Gobierno se radicaliza con la vivienda: menos oferta, más intervención y amenazas de 155 a Madrid. Retrieved November 18, 2025, from \url{https://www.libertaddigital.com/libremercado/2025-10-15/el-gobierno-se-radicaliza-con-la-vivienda-menos-oferta-mas-intervencion-y-amenazas-de-155-a-madrid-7308309/}
+\end{enumerate}
+
+\clearpage
+
+\section{Anexo}
+A continuación, se muestran otros contenidos generados por los modelos creados, que permiten extrapolar conclusiones también interesantes que por longitud del trabajo no se han podido exponer.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figura6.png}
+    \caption{Índice de Precios de la Vivienda (IPV) por Comunidad Autónoma de España}
+    \label{fig:ipv_comunidades}
+\end{figure}
+
+Las dos figuras presentan series temporales del Índice de Precios de la Vivienda (IPV) para cada Comunidad, entre 2008 y 2025. Cada recuadro es una comunidad distinta y muestra cómo han evolucionado los precios de la vivienda a lo largo del tiempo.
+
+En todas las comunidades se observa una caída significativa de los precios entre 2008 y 2013–2014, correspondiente al estallido de la burbuja inmobiliaria y la crisis financiera. Tras tocar suelo, la mayoría muestra una recuperación gradual a partir de 2015, con diferencias en intensidad según la región. Entre 2021 y 2025, prácticamente todas las regiones experimentan una aceleración fuerte al alza en los precios, destacando especialmente:
+
+Islas Baleares, Madrid, Canarias, País Vasco y Cataluña, donde el crecimiento es más pronunciado. Regiones como Extremadura, Castilla La Mancha o Castilla y León presentan niveles más bajos y una recuperación más moderada. En resumen, las figuras muestran una tendencia nacional: caída posburbuja, estabilización y fuerte repunte reciente, con variaciones regionales.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figura7.png}
+    \caption{Índice de Precios de la Vivienda (IPV) general de España}
+    \label{fig:ipv_espana}
+\end{figure}
+
+Los patrones observados anteriormente en cada Comunidad Autónoma, la caída pronunciada tras 2008, la estabilización alrededor de 2014–2016 y el fuerte repunte desde 2020, se reflejan también en el índice general de España, como muestra esta gráfica. La curva nacional resume perfectamente esa misma dinámica: descenso post-crisis, recuperación progresiva y una aceleración muy marcada en los últimos años.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figura8.png}
+    \caption{Matriz de correlaciones entre el precio y las principales variables económica}
+    \label{fig:matriz_correlaciones}
+\end{figure}
+
+La gráfica muestra una matriz de correlaciones entre el precio de la vivienda y las principales variables económicas y de costes de construcción utilizadas en el modelo. Los tonos rojos indican correlaciones positivas altas, mientras que las correlaciones negativas se muestran en azul.
+
+La figura confirma dos ideas clave. Por un lado, las variables de costes de construcción (mano de obra y precios de acero, cemento, cerámica, cobre, energía, madera, etc.) están muy correlacionadas entre sí y con el IPC, lo que indica que los shocks de costes suelen venir ``en bloque''. Por otro lado, esta fuerte correlación entre algunas variables aconseja no introducirlas todas a la vez como explicativas en los modelos, para evitar problemas de multicolinealidad.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figura9.png}
+    \caption{Mapa coroplético: Precio medio de la vivienda por comunidad autónoma}
+    \label{fig:mapa_precios}
+\end{figure}
+
+La figura muestra un mapa coroplético que representa el precio medio de la vivienda en cada comunidad autónoma. Los tonos más oscuros indican precios más elevados, mientras que los colores más claros corresponden a regiones con un coste medio por metro cuadrado más bajo. El mapa pone de manifiesto la desigual distribución territorial del precio de la vivienda, relacionada con el hecho de que las áreas con mayor poder adquisitivo presentan precios medios de la vivienda más altos.
+
+\end{document}
